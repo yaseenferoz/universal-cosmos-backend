@@ -64,7 +64,18 @@ describe('Catalogue API', () => {
     const { app, repository } = setup();
     const res = await request(app).get('/api/v1/systems/solar');
     expect(res.body.data.rootObjectId).toBe(fixture.id);
+    expect(res.body.data.objects[0].measurements).toBeNull();
     expect(repository.solarSystem).toHaveBeenCalledOnce();
+  });
+  it('includes stored reference measurements with units and source', async () => {
+    const { app, repository } = setup();
+    vi.mocked(repository.solarSystem).mockResolvedValueOnce([{
+      ...fixture, slug: 'sun', objectType: 'STAR' as const,
+      physicalProperties: { id: fixture.id, objectId: fixture.id, mass: 2e30, massUnit: 'kg', radius: 695700, radiusUnit: 'km', diameter: null, diameterUnit: 'km', density: null, densityUnit: 'kg/m3', temperature: null, temperatureUnit: 'K', luminosity: null, luminosityUnit: 'W', spectralClass: null, photometricG: null, photometricBp: null, photometricRp: null, photometryUnit: 'mag', propertiesJson: { surfaceGravity: { value: 274, unit: 'm/s2' }, axialTilt: { value: 'bad', unit: 'deg' } }, uncertaintyJson: null, source: 'Fixture fact sheet' },
+      orbitalElements: [],
+    }]);
+    const objects = (await request(app).get('/api/v1/systems/solar')).body.data.objects;
+    expect(objects[0].measurements).toMatchObject({ radius: { value: 695700, unit: 'km' }, mass: { value: 2e30, unit: 'kg' }, surfaceGravity: { value: 274, unit: 'm/s2' }, axialTilt: null, semiMajorAxis: null, source: 'Fixture fact sheet' });
   });
 });
 describe('Search', () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const objectTypes = ['PLANET', 'MOON', 'STAR', 'GALAXY', 'NEBULA', 'EXOPLANET', 'SMALL_BODY'] as const;
+export const objectTypes = ['PLANET', 'MOON', 'STAR', 'GALAXY', 'NEBULA', 'EXOPLANET', 'SMALL_BODY', 'CLUSTER'] as const;
 export const objectIdSchema = z.uuid();
 export const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).max(1000).default(1),

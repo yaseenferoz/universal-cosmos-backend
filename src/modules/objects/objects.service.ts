@@ -1,5 +1,5 @@
 import { AppError } from '../../utils/errors.js';
-import { objectDetail, objectSummary } from './objects.dto.js';
+import { objectDetail, objectSummary, solarSystemObject } from './objects.dto.js';
 import type { ObjectRepository } from './objects.repository.js';
 import type { ListInput } from './objects.schemas.js';
 
@@ -19,6 +19,6 @@ export class ObjectService {
     const objects = await this.repository.solarSystem();
     const sun = objects.find(object => object.slug === 'sun');
     if (!sun) throw new AppError(404, 'SOLAR_SYSTEM_NOT_FOUND', 'Solar System catalogue has not been seeded');
-    return { name: 'Solar System', rootObjectId: sun.id, objects: objects.map(objectSummary) };
+    return { name: 'Solar System', rootObjectId: sun.id, objects: objects.map(solarSystemObject) };
   }
 }

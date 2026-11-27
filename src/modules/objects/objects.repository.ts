@@ -11,10 +11,12 @@ export const objectDetailInclude = {
 } satisfies Prisma.CelestialObjectInclude;
 export type ObjectRecord = Prisma.CelestialObjectGetPayload<{ include: typeof objectDetailInclude }>;
 export type ObjectSummaryRecord = Prisma.CelestialObjectGetPayload<Record<string, never>>;
+export const solarSystemInclude = { physicalProperties: true, orbitalElements: { orderBy: { id: 'asc' }, take: 1 } } satisfies Prisma.CelestialObjectInclude;
+export type SolarSystemRecord = Prisma.CelestialObjectGetPayload<{ include: typeof solarSystemInclude }>;
 export interface ObjectRepository {
   list(input: ListInput): Promise<{ items: ObjectSummaryRecord[]; total: number }>;
   findById(id: string): Promise<ObjectRecord | null>;
-  solarSystem(): Promise<ObjectSummaryRecord[]>;
+  solarSystem(): Promise<SolarSystemRecord[]>;
 }
 
 export function createObjectRepository(db: PrismaClient): ObjectRepository {
@@ -49,7 +51,7 @@ export function createObjectRepository(db: PrismaClient): ObjectRepository {
         ) SELECT id FROM system ORDER BY id LIMIT 1001
       `);
       if (ids.length > 1000) throw new Error('Solar System exceeds configured result limit');
-      return db.celestialObject.findMany({ where: { id: { in: ids.map(item => item.id) } }, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
+      return db.celestialObject.findMany({ where: { id: { in: ids.map(item => item.id) } }, include: solarSystemInclude, orderBy: [{ name: 'asc' }, { id: 'asc' }] });
     },
   };
 }

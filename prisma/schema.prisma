@@ -14,6 +14,7 @@ enum ObjectType {
   NEBULA
   EXOPLANET
   SMALL_BODY
+  CLUSTER
 }
 
 enum AssetType {
@@ -171,4 +172,15 @@ model Asset {
 
   @@unique([objectId, sourceUrl])
   @@index([objectId, assetType])
+}
+
+/// A published catalogue held as CelestialObject records (sourceCatalog = "dataset:<key>").
+/// The version increases with every import or touch, so cached snapshots know when to rebuild.
+model CatalogueDataset {
+  key         String   @id @db.VarChar(50)
+  title       String   @db.VarChar(255)
+  version     Int      @default(1)
+  recordCount Int
+  meta        Json
+  importedAt  DateTime @default(now()) @db.Timestamptz(3)
 }

@@ -74,3 +74,12 @@ All worker commands run once and exit. Start with manual imports, then schedule 
 Each object's import is a database transaction. Source identities and references are upserted; this catalogue's coordinate/orbital snapshot is replaced while other source snapshots remain. A failing object rolls back without invalidating earlier imported objects. Rerunning is idempotent. Preserve the previous successful cursor until the next complete job succeeds; retrying may revisit rows safely. Import timestamps identify freshness; this first version does not retain a complete measurement history.
 
 No ingestion runs automatically when the HTTP server starts. Provider failures produce explicit errors and never silently substitute sample data. Adapters can be replaced behind their interfaces without changing the public read API. Keep one scheduler responsible for refreshes; a distributed queue is deliberately outside this version.
+
+## Catalogue datasets (prepared by the frontend's data scripts)
+
+`npm run ingest -- dataset` imports files prepared by the frontend repository's `scripts/prepare-stars.py`, `prepare-exoplanets.py` and `prepare-deep-sky.py` (sources and methods: its `ASSET_SOURCES.md`): HYG v4.1 stars (CC BY-SA 4.0), NASA Exoplanet Archive composite parameters, UNGC / 2MRS / Cosmicflows-4 galaxies, nebulae with published distances, and Hunt & Reffert 2023 / Harris star clusters. Each file is validated with Zod and must round-trip through its encoder before anything is written.
+
+- Display positions in the files (J2000 ecliptic axes permuted for the renderer) are converted exactly to ICRS RA/Dec and distance for storage, and back when files are rebuilt. The ~20 mas ICRS–J2000 frame bias is below the catalogues' precision.
+- Galaxy disk normals and nebula outline axes are stored as ICRS unit vectors. A galaxy's normal is one of two orientations consistent with its axis ratio and position angle (which side is nearer is not known).
+- Measurements keep their catalogue meaning: estimated values (galaxy visual magnitudes, archive-calculated exoplanet values) stay flagged as in the source files; nothing is filled in.
+- The Sun is stored without coordinates (it is the origin).

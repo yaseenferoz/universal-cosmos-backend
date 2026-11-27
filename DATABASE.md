@@ -28,6 +28,9 @@ For a new schema change, run `npx prisma migrate dev --name descriptive_change` 
 | `ScientificSource` | Provider, source URL, attribution, release/version and known license |
 | `ObjectSourceReference` | Object/provider identifiers and last import timestamp |
 | `Asset` | Media metadata, credit, licensing, origin URL and optional storage key |
+| `CatalogueDataset` | An imported catalogue (stars, exoplanets, galaxies, nebulae, clusters): version, record count, import time and provenance metadata |
+
+Catalogue datasets store each entry as a `CelestialObject` (`sourceCatalog` = `dataset:<key>`, `sourceCatalogId` = the catalogue key), one `Coordinates` row in ICRS (RA/Dec in degrees, distance in parsecs, null for the Sun) and a `PhysicalProperties` row whose `propertiesJson` holds the catalogue's measurements under descriptive, unit-suffixed keys (e.g. `radiusPc`, `absoluteMagnitudeV`, `distanceMethod`, `logAgeYr`) plus `catalogueOrder`. Exoplanets are children of their host STAR record. Object type `CLUSTER` was added for star clusters.
 
 Catalogue/source identifiers are strings: Gaia source IDs exceed JavaScript's safe integer range. Nullable values mean unavailable, not zero. Floating-point columns preserve provider precision suitable for discovery and visualization; this API is not a navigation or metrology system. Object/source identities, slugs and asset-origin pairs are unique. Object type/name, hierarchy, foreign keys and sky coordinates are indexed. The initial name search uses bounded case-insensitive matching; a database search index can be added when catalogue size warrants it.
 
@@ -37,7 +40,7 @@ Coordinate epoch is a Julian year by default (e.g. Gaia DR3 2016.0); an orbital 
 
 ## Seed and lifecycle
 
-The idempotent seed writes actual identities for the Sun, eight planets and Earth's Moon, linked by their hierarchy and official JPL Horizons planet-center identifiers. It deliberately leaves measured properties and coordinates absent. It is not mock scientific data. Source: [JPL Horizons object selection](https://ssd.jpl.nasa.gov/horizons/manual.html#select).
+The idempotent seed writes actual identities for the Sun, eight planets and Earth's Moon, linked by their hierarchy and official JPL Horizons planet-center identifiers, and their reference measurements from the NASA/NSSDCA fact sheets (radius, mass, surface gravity, sidereal rotation, axial tilt, mean distance and orbital period, with units and the source). Coordinates are not seeded. It is not mock scientific data. Sources: [JPL Horizons object selection](https://ssd.jpl.nasa.gov/horizons/manual.html#select), [NSSDCA Planetary Fact Sheets](https://nssdc.gsfc.nasa.gov/planetary/factsheet/). `/systems/solar` returns each body with its `measurements`.
 
 Seed and ingestion commands require an explicit database URL and must be directed only at a database you intend to modify. Child measurement rows are deleted with an object; deleting a parent detaches its children, and scientific sources with object references cannot be deleted. Back up PostgreSQL before production migrations and run migrations as a release step, not independently from every API process.
 

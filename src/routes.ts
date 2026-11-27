@@ -13,8 +13,11 @@ import { createSearchRouter } from './modules/search/search.routes.js';
 import { createAssetRouter } from './modules/assets/assets.routes.js';
 import { createEphemerisRouter } from './modules/ephemeris/ephemeris.routes.js';
 import type { EphemerisService } from './modules/ephemeris/ephemeris.service.js';
+import { createDatasetRouter } from './modules/datasets/datasets.routes.js';
+import type { DatasetService } from './modules/datasets/datasets.service.js';
+import { createTypedObjectRouter } from './modules/objects/objects.routes.js';
 
-export interface ApiServices { objects: ObjectService; assets: AssetService; ephemeris?: EphemerisService }
+export interface ApiServices { objects: ObjectService; assets: AssetService; ephemeris?: EphemerisService; datasets?: DatasetService }
 export function createApiRouter(services: ApiServices) {
   const router = Router();
   router.use('/objects', createObjectRouter(services.objects));
@@ -24,9 +27,11 @@ export function createApiRouter(services: ApiServices) {
   router.use('/galaxies', galaxies(services.objects));
   router.use('/nebulae', nebulae(services.objects));
   router.use('/exoplanets', exoplanets(services.objects));
+  router.use('/clusters', createTypedObjectRouter(services.objects, 'CLUSTER'));
   router.use('/systems', createSolarSystemRouter(services.objects));
   router.use('/search', createSearchRouter(services.objects));
   router.use('/assets', createAssetRouter(services.assets));
   if (services.ephemeris) router.use('/ephemeris', createEphemerisRouter(services.ephemeris));
+  if (services.datasets) router.use('/datasets', createDatasetRouter(services.datasets));
   return router;
 }

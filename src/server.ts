@@ -10,13 +10,16 @@ import { AssetService } from './modules/assets/assets.service.js';
 import { createApiRouter } from './routes.js';
 import { HorizonsProvider } from './integrations/nasa/horizons/index.js';
 import { EphemerisService } from './modules/ephemeris/ephemeris.service.js';
+import { PrismaDatasetRepository } from './modules/datasets/datasets.repository.js';
+import { DatasetService } from './modules/datasets/datasets.service.js';
 
 const config = loadEnv();
 const logger = createLogger(config.LOG_LEVEL);
 const db = createPrismaClient(config.DATABASE_URL);
 const objects = new ObjectService(createObjectRepository(db));
 const ephemeris = new EphemerisService(objects, new HorizonsProvider({ contact: config.ASTRONOMY_CONTACT, timeoutMs: config.UPSTREAM_TIMEOUT_MS, cacheTtlMs: config.EPHEMERIS_CACHE_TTL_SECONDS * 1000 }));
-const apiRouter = createApiRouter({ objects, assets: new AssetService(createAssetRepository(db)), ephemeris });
+const datasets = new DatasetService(new PrismaDatasetRepository(db), { maxAgeMs: config.DATASET_CACHE_TTL_SECONDS * 1000 });
+const apiRouter = createApiRouter({ objects, assets: new AssetService(createAssetRepository(db)), ephemeris, datasets });
 const app = createApp({ config, logger, apiRouter, readiness: async () => { await db.$queryRaw`SELECT 1`; } });
 const server = app.listen(config.PORT, () => logger.info({ port: config.PORT }, 'API listening'));
 let closing = false;

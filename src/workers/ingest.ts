@@ -10,6 +10,7 @@ import { NasaImagesProvider } from '../integrations/nasa/images/provider.js';
 import { SimbadProvider } from '../integrations/simbad/provider.js';
 import { PrismaCatalogRepository } from '../modules/catalogs/repository.js';
 import { CatalogIngestionService } from '../modules/catalogs/service.js';
+import { importDatasets, touchDataset } from './datasets.js';
 
 const logger = createLogger();
 const help = `Usage:
@@ -17,6 +18,8 @@ const help = `Usage:
   npm run ingest -- exoplanets --limit 500 [--cursor PLANET_NAME]
   npm run ingest -- nasa-media --object-id UUID --query Saturn [--limit 25]
   npm run ingest -- simbad --identifier "M 31"
+  npm run ingest -- dataset --key all|stars|exoplanets|galaxies|nebulae|clusters --dir ../universal-cosmos-frontend/public [--dry-run]
+  npm run ingest -- dataset-touch --key nebulae     (after editing records in place: rebuild snapshots now)
 Commands run one bounded job and exit. Schedule externally; avoid overlapping jobs.
 Gaia requires an explicit magnitude selection. No whole-catalogue download is offered.`;
 
@@ -25,10 +28,24 @@ async function main() {
     limit: { type: 'string', default: '100' }, cursor: { type: 'string' }, 'max-magnitude': { type: 'string' },
     'object-id': { type: 'string' }, query: { type: 'string' }, identifier: { type: 'string' }, help: { type: 'boolean' },
     ra: { type: 'string', default: '0' }, dec: { type: 'string', default: '0' }, radius: { type: 'string', default: '1' },
+    key: { type: 'string' }, dir: { type: 'string' }, 'dry-run': { type: 'boolean' },
   } });
   if (values.help || positionals.length === 0) { process.stdout.write(`${help}\n`); return; }
-  const command = z.enum(['gaia', 'exoplanets', 'nasa-media', 'simbad']).parse(positionals[0]);
+  const command = z.enum(['gaia', 'exoplanets', 'nasa-media', 'simbad', 'dataset', 'dataset-touch']).parse(positionals[0]);
   if (positionals.length !== 1) throw new Error('Exactly one ingestion command is required');
+  if (command === 'dataset' || command === 'dataset-touch') {
+    const key = z.string().min(1).parse(values.key);
+    if (command === 'dataset' && values['dry-run']) {
+      await importDatasets(null, key, z.string().min(1).parse(values.dir), logger);
+      return;
+    }
+    const prisma = createPrismaClient(loadEnv().DATABASE_URL);
+    try {
+      if (command === 'dataset') await importDatasets(prisma, key, z.string().min(1).parse(values.dir), logger);
+      else await touchDataset(prisma, key, logger);
+    } finally { await prisma.$disconnect(); }
+    return;
+  }
   const maxRows = z.coerce.number().int().min(1).max(10000).parse(values.limit);
   const env = loadEnv();
   const options = { timeoutMs: env.UPSTREAM_TIMEOUT_MS };

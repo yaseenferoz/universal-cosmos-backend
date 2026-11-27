@@ -92,6 +92,18 @@ See [DATA_SOURCES.md](DATA_SOURCES.md) for sky selection, cursor controls, offic
 
 Run catalogue refreshes from cron, Windows Task Scheduler or your deployment scheduler at a provider-appropriate cadence (for example, weekly selected exoplanet refreshes; Gaia DR3 is a fixed release). Do not overlap ingestion jobs. Each run is bounded to at most 10,000 catalogue objects, in batches of at most 500, and returns a cursor for continuation. Re-running a selection updates existing identities and source-specific snapshots. There is no background import triggered by browsing the API, Redis or queue infrastructure.
 
+### Catalogue datasets (stars, exoplanets, galaxies, nebulae, clusters)
+
+The frontend's prepared catalogues are imported into PostgreSQL as ordinary `CelestialObject` records (`sourceCatalog = "dataset:<key>"`) with ICRS coordinates, units and provenance, then served back in the frontend's compact formats:
+
+```sh
+npm run ingest -- dataset --key all --dir ../universal-cosmos-frontend/public --dry-run   # validate only
+npm run ingest -- dataset --key all --dir ../universal-cosmos-frontend/public             # ~4 min for ~171,000 records
+npm run ingest -- dataset-touch --key nebulae   # after editing records in place: rebuild snapshots now
+```
+
+`GET /api/v1/datasets` lists versions, counts and provenance; `GET /api/v1/datasets/files/<group>/<file>` (e.g. `stars/hyg-v41.bin`, `deep/nebulae.json`) returns a file rebuilt from the stored records, with ETag revalidation and gzip. Snapshots are cached per dataset version (bumped by every import or touch) and rebuilt after `DATASET_CACHE_TTL_SECONDS` (default 900) at the latest, so edits made outside the import also appear. Re-imports replace a dataset atomically and keep object UUIDs stable (name-based). Imported objects are also visible to `/objects`, `/search` and the typed lists (`/stars`, `/galaxies`, `/nebulae`, `/exoplanets`, `/clusters`).
+
 ## Configuration
 
 | Variable | Default / purpose |
@@ -105,6 +117,7 @@ Run catalogue refreshes from cron, Windows Task Scheduler or your deployment sch
 | `RATE_LIMIT_MAX` | `120` requests per minute per client IP and API process |
 | `UPSTREAM_TIMEOUT_MS` | `10000`; bounds provider fetch and response-body reads |
 | `EPHEMERIS_CACHE_TTL_SECONDS` | `3600` |
+| `DATASET_CACHE_TTL_SECONDS` | `900` |
 | `ASTRONOMY_CONTACT` | Required only for Horizons; real `mailto:` or HTTPS contact |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Local Compose setup; port defaults to `5432` |
 | `TEST_DATABASE_URL` | Opt-in integration test; fresh empty loopback database named `*_test` |
