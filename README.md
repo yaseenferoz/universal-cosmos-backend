@@ -1,6 +1,8 @@
 # Universal Cosmos backend
 
-A modular scientific API for the separate `universal-cosmos-frontend` application. Built with Node.js 24 LTS, TypeScript, Express 5, PostgreSQL, Prisma 7, Zod, Pino, Swagger and Vitest. Exact compatible dependency versions are committed in `package-lock.json`.
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+
+A modular scientific API for the separate [`universal-cosmos-frontend`](https://github.com/yaseenferoz/universal-cosmos-frontend) application. Built with Node.js 24 LTS, TypeScript, Express 5, PostgreSQL, Prisma 7, Zod, Pino, Swagger and Vitest. Exact compatible dependency versions are committed in `package-lock.json`.
 
 Catalogue reads use PostgreSQL. Dedicated ingestion commands normalize selected provider data and persist provenance; Horizons supplies separately cached time-dependent ephemerides. Runtime routes never return hardcoded scientific fixtures.
 
@@ -141,3 +143,20 @@ Production: install locked dependencies, generate the Prisma client, run checks/
 Caches and rate limits are per process. For the initial deployment run a single API instance for JPL access; multiple independently fetching instances would violate JPL's one-request-at-a-time rule. Coordinate outbound access before scaling horizontally. The database pool is bounded to 10 connections per process. This initial implementation uses bounded substring search; larger catalogues will need a measured search-index strategy.
 
 Code layout follows [AGENTS.md](AGENTS.md). Type modules share object services/repositories to avoid duplicate business rules. Controllers map validated HTTP inputs into services; repositories own Prisma, adapters own upstream contracts, and workers own ingestion. All seven milestones are implemented, with incremental type/test checks and an actual PostgreSQL migration/seed/query smoke test. Docker Compose itself still needs a local startup check because Docker was unavailable in the implementation environment.
+
+## License
+
+Universal Cosmos is free and open-source software, © 2026 Yaseen Feroz. This backend is licensed under the [GNU Affero General Public License v3](LICENSE), with the additional terms in [NOTICE](NOTICE).
+
+**You can** use, study, copy, change and share it, including in commercial projects.
+
+**If you share or host a modified version, you must:**
+1. Keep the credit **"Universal Cosmos by Yaseen Feroz"** in the code and in the API documentation (`/api/v1/docs`).
+2. Mark the version as modified. It must not present itself as the original Universal Cosmos, or use that name or logo as its own brand.
+3. Publish its complete source code under the same licence. This applies even if you only run it as a network service.
+
+Scientific data, imagery and metadata that the API imports or serves keep their own terms; see [DATA_SOURCES.md](DATA_SOURCES.md).
+
+## Author
+
+Created and developed by **Yaseen Feroz** ([@yaseenferoz](https://github.com/yaseenferoz)).

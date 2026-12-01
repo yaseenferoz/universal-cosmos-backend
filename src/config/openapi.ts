@@ -34,7 +34,15 @@ for (const type of ['planets', 'moons', 'stars', 'galaxies', 'nebulae', 'exoplan
 
 export const openApiDocument = {
   openapi: '3.0.3',
-  info: { title: 'Universal Cosmos API', version: '0.1.0', description: 'Database-backed scientific catalogues and cached time-dependent ephemerides. All measurements carry explicit units and sources. No authentication required for read-only public endpoints.' },
+  info: {
+    title: 'Universal Cosmos API', version: '0.1.0',
+    description: 'Database-backed scientific catalogues and cached time-dependent ephemerides. All measurements carry explicit units and sources. No authentication required for read-only public endpoints.\n\n'
+      + 'Universal Cosmos by Yaseen Feroz. Copyright (C) 2026 Yaseen Feroz. Free software under the GNU AGPL v3 with additional attribution terms, provided without any warranty. '
+      + 'Source code: https://github.com/yaseenferoz/universal-cosmos-backend',
+    // Appropriate Legal Notices (AGPL section 7(b) terms in NOTICE): keep this attribution and the source link.
+    contact: { name: 'Yaseen Feroz', url: 'https://github.com/yaseenferoz/universal-cosmos-backend' },
+    license: { name: 'AGPL-3.0-only (with attribution terms)', url: 'https://github.com/yaseenferoz/universal-cosmos-backend/blob/main/LICENSE' },
+  },
   servers: [{ url: '/api/v1' }],
   tags: [{ name: 'Operations' }, { name: 'Objects' }, { name: 'Assets' }, { name: 'Ephemeris' }],
   paths,
