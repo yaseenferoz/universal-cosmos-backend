@@ -9,9 +9,13 @@ import { objectDetail } from '../src/modules/objects/objects.dto.js';
 import { PrismaCatalogRepository } from '../src/modules/catalogs/repository.js';
 import { normalizeGaiaRow } from '../src/integrations/esa/gaia/provider.js';
 import { normalizeExoplanetRow } from '../src/integrations/exoplanet-archive/provider.js';
+import { solarSystemMeasurements } from '../src/database/seed-data.js';
 
 const execute = promisify(execFile);
 const testUrl = process.env.TEST_DATABASE_URL;
+/** The seed stores fact-sheet measurements for every core body, and a mean orbit for each body that has a parent. */
+const seededMeasurements = solarSystemMeasurements.length;
+const seededOrbits = solarSystemMeasurements.filter((m) => m.semiMajorAxisKm !== null && m.periodDays !== null).length;
 
 /** Refuse migration of a normal, remote or previously populated database. */
 async function requireEmptyLocalTestDatabase(connectionString: string): Promise<void> {
@@ -54,7 +58,8 @@ describe.skipIf(!testUrl)('PostgreSQL integration (explicit empty local test dat
     try {
       expect(await db.celestialObject.count()).toBe(10);
       expect(await db.objectSourceReference.count()).toBe(10);
-      expect(await db.physicalProperties.count()).toBe(0);
+      expect(await db.physicalProperties.count()).toBe(seededMeasurements);
+      expect(await db.orbitalElements.count()).toBe(seededOrbits);
       const repository = createObjectRepository(db);
       const first = await repository.list({ page: 1, pageSize: 3, objectType: 'PLANET' });
       const second = await repository.list({ page: 2, pageSize: 3, objectType: 'PLANET' });
@@ -68,7 +73,8 @@ describe.skipIf(!testUrl)('PostgreSQL integration (explicit empty local test dat
       expect(earth.items).toHaveLength(1);
       const detail = await repository.findById(earth.items[0]!.id);
       expect(detail?.sourceReferences[0]?.externalIdentifier).toBe('399');
-      expect(detail?.physicalProperties).toBeNull();
+      expect(detail?.physicalProperties).toMatchObject({ radius: 6_378, radiusUnit: 'km', mass: 5.97e24, massUnit: 'kg' });
+      expect(detail?.physicalProperties?.source).toContain('nssdc.gsfc.nasa.gov');
       expect(await repository.findById(randomUUID())).toBeNull();
       const sun = await db.celestialObject.findUniqueOrThrow({ where: { slug: 'sun' } });
       const moon = await db.celestialObject.findUniqueOrThrow({ where: { slug: 'moon' } });
@@ -115,9 +121,9 @@ describe.skipIf(!testUrl)('PostgreSQL integration (explicit empty local test dat
       expect(await db.celestialObject.count()).toBe(12);
       expect(await db.scientificSource.count()).toBe(3);
       expect(await db.objectSourceReference.count()).toBe(12);
-      expect(await db.physicalProperties.count()).toBe(2);
+      expect(await db.physicalProperties.count()).toBe(seededMeasurements + 2);
       expect(await db.coordinates.count()).toBe(2);
-      expect(await db.orbitalElements.count()).toBe(1);
+      expect(await db.orbitalElements.count()).toBe(seededOrbits + 1);
 
       const gaiaObject = await db.celestialObject.findUniqueOrThrow({
         where: { sourceCatalog_sourceCatalogId: { sourceCatalog: gaia.sourceCatalog, sourceCatalogId: gaia.sourceCatalogId } },
