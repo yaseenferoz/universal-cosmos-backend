@@ -10,6 +10,12 @@ describe('API documentation', () => {
     const result = await SwaggerParser.validate(JSON.parse(JSON.stringify(openApiDocument)));
     expect(result.info.title).toBe('Universal Cosmos API');
   });
+  it('keeps the licence notices and author attribution required by NOTICE', () => {
+    const { info } = openApiDocument;
+    expect(info.description).toContain('Universal Cosmos by Yaseen Feroz');
+    expect(info.description).toContain('https://github.com/yaseenferoz/universal-cosmos-backend');
+    expect(info.license.name).toContain('AGPL-3.0');
+  });
   it('serves Swagger UI and covers every required endpoint', async () => {
     const app = createApp({ config: loadEnv({ DATABASE_URL: 'postgresql://test:test@localhost/cosmos_test', NODE_ENV: 'test', LOG_LEVEL: 'silent' }) });
     const res = await request(app).get('/api/v1/openapi.json');
