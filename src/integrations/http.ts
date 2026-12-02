@@ -2,7 +2,7 @@ import { AppError } from '../utils/errors.js';
 
 const PROVIDER_HOSTS = new Set([
   'ssd.jpl.nasa.gov', 'images-api.nasa.gov', 'gea.esac.esa.int',
-  'exoplanetarchive.ipac.caltech.edu', 'simbad.cds.unistra.fr', 'simbad.cfa.harvard.edu',
+  'exoplanetarchive.ipac.caltech.edu', 'simbad.cds.unistra.fr', 'simbad.cfa.harvard.edu', 'celestrak.org',
 ]);
 
 export interface UpstreamRequestOptions {

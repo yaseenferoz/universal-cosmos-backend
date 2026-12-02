@@ -43,6 +43,7 @@ All endpoints use `/api/v1`. Object and asset path identifiers are UUIDs returne
 | `GET /planets`, `/moons`, `/stars` | Paginated type-filtered objects |
 | `GET /galaxies`, `/nebulae`, `/exoplanets` | Paginated type-filtered objects |
 | `GET /ephemeris/:id` | Validated, cached NASA/JPL state-vector window |
+| `GET /spacecraft/iss/elements` | Current ISS SGP4 mean elements from CelesTrak (OMM, with units and provenance) |
 | `GET /assets/:id` | Attributed media metadata and source link |
 | `GET /docs/`, `/openapi.json` | Swagger UI and OpenAPI contract |
 
@@ -120,6 +121,7 @@ npm run ingest -- dataset-touch --key nebulae   # after editing records in place
 | `UPSTREAM_TIMEOUT_MS` | `10000`; bounds provider fetch and response-body reads |
 | `EPHEMERIS_CACHE_TTL_SECONDS` | `3600` |
 | `DATASET_CACHE_TTL_SECONDS` | `900` |
+| `ORBITAL_ELEMENTS_TTL_SECONDS` | `7200`; minimum 7200, CelesTrak's courtesy interval |
 | `ASTRONOMY_CONTACT` | Required only for Horizons; real `mailto:` or HTTPS contact |
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` | Local Compose setup; port defaults to `5432` |
 | `TEST_DATABASE_URL` | Opt-in integration test; fresh empty loopback database named `*_test` |

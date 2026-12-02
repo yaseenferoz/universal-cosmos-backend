@@ -20,7 +20,7 @@ describe('API documentation', () => {
     const app = createApp({ config: loadEnv({ DATABASE_URL: 'postgresql://test:test@localhost/cosmos_test', NODE_ENV: 'test', LOG_LEVEL: 'silent' }) });
     const res = await request(app).get('/api/v1/openapi.json');
     expect(res.status).toBe(200);
-    for (const path of ['/health', '/objects', '/objects/{id}', '/search', '/systems/solar', '/planets', '/moons', '/stars', '/galaxies', '/nebulae', '/exoplanets', '/ephemeris/{id}', '/assets/{id}']) expect(res.body.paths[path].get).toBeDefined();
+    for (const path of ['/health', '/objects', '/objects/{id}', '/search', '/systems/solar', '/planets', '/moons', '/stars', '/galaxies', '/nebulae', '/exoplanets', '/ephemeris/{id}', '/assets/{id}', '/spacecraft/{spacecraft}/elements']) expect(res.body.paths[path].get).toBeDefined();
     const docs = await request(app).get('/api/v1/docs/');
     expect(docs.status).toBe(200); expect(docs.text).toContain('swagger-ui');
     expect((await request(app).get('/api/v1/docs/swagger-ui-init.js')).status).toBe(200);

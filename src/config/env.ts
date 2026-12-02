@@ -17,6 +17,8 @@ export const envSchema = z.object({
   UPSTREAM_TIMEOUT_MS: z.coerce.number().int().min(100).max(60000).default(10000),
   EPHEMERIS_CACHE_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(3600),
   DATASET_CACHE_TTL_SECONDS: z.coerce.number().int().min(10).max(86400).default(900),
+  // CelesTrak asks clients not to re-download GP data more often than its update cycle (~2 h).
+  ORBITAL_ELEMENTS_TTL_SECONDS: z.coerce.number().int().min(7200).max(86400).default(7200),
   ASTRONOMY_CONTACT: z.preprocess(value => value === '' ? undefined : value, z.string().max(200).regex(/^(?:mailto:[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+|https:\/\/[^\s<>]+)$/).optional()),
 });
 export type Environment = z.infer<typeof envSchema>;

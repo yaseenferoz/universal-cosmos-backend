@@ -28,6 +28,26 @@ const paths: Record<string, unknown> = {
 };
 paths['/datasets'] = { get: { tags: ['Catalogues'], summary: 'List imported catalogue datasets', description: 'Versions, record counts, import times, published file paths and provenance (sources, retrieval dates, acknowledgements). Records themselves are CelestialObjects with sourceCatalog "dataset:<key>".', responses: responses(array(object({ key: { type: 'string' }, title: { type: 'string' }, version: { type: 'integer' }, recordCount: { type: 'integer' }, importedAt: { type: 'string', format: 'date-time' }, files: array({ type: 'string' }), provenance: { type: 'object' } }))) } };
 paths['/datasets/files/{group}/{file}'] = { get: { tags: ['Catalogues'], summary: 'Download a catalogue file rebuilt from the database', description: 'Raw file in the frontend\'s compact format (binary or JSON; not the API envelope). ETag revalidation (If-None-Match → 304), gzip when accepted, X-Dataset-Version header. Positions are rebuilt from stored ICRS coordinates.', parameters: [{ name: 'group', in: 'path', required: true, schema: { type: 'string', enum: ['stars', 'deep'] } }, { name: 'file', in: 'path', required: true, schema: { type: 'string' } }], responses: { '200': { description: 'Catalogue file', content: { 'application/octet-stream': {}, 'application/json': {}, 'text/plain': {} } }, '304': { description: 'Not modified' }, '404': errorResponse('Unknown file or catalogue not imported') } } };
+const unitValue = (unit: string) => object({ value: { type: 'number' }, unit: { type: 'string', enum: [unit] }, note: { type: 'string' } }, ['value', 'unit']);
+paths['/spacecraft/{spacecraft}/elements'] = { get: {
+  tags: ['Spacecraft'], summary: 'Current public SGP4 mean elements (CelesTrak GP data)',
+  description: 'U.S. Space Force public GP elements distributed by CelesTrak, as a CCSDS Orbit Mean-Elements Message plus the same values with units. Propagate with SGP4 only (TEME frame, UTC epoch); accuracy degrades with time from the epoch. Cached for at least two hours, as CelesTrak requests; if CelesTrak is unreachable the last elements (up to three days old) are returned with stale = true.',
+  parameters: [{ name: 'spacecraft', in: 'path', required: true, schema: { type: 'string', enum: ['iss'] } }],
+  responses: { ...responses(object({
+    spacecraft: { type: 'string', enum: ['iss'] }, name: { type: 'string' }, objectName: { type: 'string' },
+    noradCatalogId: { type: 'integer' }, internationalDesignator: { type: 'string' },
+    epoch: { type: 'string', format: 'date-time' }, elementSetNumber: { type: 'integer' }, revolutionAtEpoch: { type: 'integer' },
+    meanElements: object({
+      theory: { type: 'string', enum: ['SGP4'] }, referenceFrame: { type: 'string', enum: ['TEME'] }, centre: { type: 'string', enum: ['EARTH'] }, timeSystem: { type: 'string', enum: ['UTC'] },
+      meanMotion: unitValue('rev/day'), eccentricity: unitValue('1'), inclination: unitValue('deg'), rightAscensionOfAscendingNode: unitValue('deg'),
+      argumentOfPericenter: unitValue('deg'), meanAnomaly: unitValue('deg'), bstar: unitValue('1/earth_radii'),
+      meanMotionDot: unitValue('rev/day^2'), meanMotionDdot: unitValue('rev/day^3'),
+    }),
+    omm: { type: 'object', additionalProperties: true, description: 'CelesTrak OMM JSON fields (OBJECT_NAME, EPOCH, MEAN_MOTION, …) as published.' },
+    stale: { type: 'boolean' },
+    source: object({ provider: { type: 'string' }, originator: { type: 'string' }, url: { type: 'string', format: 'uri' }, documentation: { type: 'string', format: 'uri' }, retrievedAt: { type: 'string', format: 'date-time' }, usage: { type: 'string' } }),
+  })), '502': errorResponse('Provider returned invalid data'), '503': errorResponse('Elements temporarily unavailable'), '504': errorResponse('Provider timed out') },
+} };
 for (const type of ['planets', 'moons', 'stars', 'galaxies', 'nebulae', 'exoplanets', 'clusters']) {
   paths[`/${type}`] = { get: { tags: ['Objects'], summary: `List stored ${type}`, parameters: pagination, responses: responses(array(ref('ObjectSummary')), true) } };
 }
@@ -44,7 +64,7 @@ export const openApiDocument = {
     license: { name: 'AGPL-3.0-only (with attribution terms)', url: 'https://github.com/yaseenferoz/universal-cosmos-backend/blob/main/LICENSE' },
   },
   servers: [{ url: '/api/v1' }],
-  tags: [{ name: 'Operations' }, { name: 'Objects' }, { name: 'Assets' }, { name: 'Ephemeris' }],
+  tags: [{ name: 'Operations' }, { name: 'Objects' }, { name: 'Assets' }, { name: 'Ephemeris' }, { name: 'Spacecraft' }],
   paths,
   components: { schemas: {
     Error: object({ success: { type: 'boolean', enum: [false] }, error: object({ code: { type: 'string' }, message: { type: 'string' }, details: array(object({ path: { type: 'string' }, message: { type: 'string' } })) }, ['code', 'message']) }),
