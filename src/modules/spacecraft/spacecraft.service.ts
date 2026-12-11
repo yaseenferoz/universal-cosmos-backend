@@ -2,7 +2,12 @@ import { CELESTRAK_MIN_REFRESH_MS, type GpElements, type GpProvider, type OrbitM
 import { AppError } from '../../utils/errors.js';
 
 /** Spacecraft with public GP elements, by API id. */
-export const SPACECRAFT = { iss: { noradCatalogId: 25544, name: 'International Space Station' } } as const;
+export const SPACECRAFT = {
+  iss: { noradCatalogId: 25544, name: 'International Space Station' },
+  hubble: { noradCatalogId: 20580, name: 'Hubble Space Telescope' },
+  // Tracked by its core module; Wentian and Mengtian are docked to it.
+  tiangong: { noradCatalogId: 48274, name: 'Tiangong space station (Tianhe core module)' },
+} as const;
 export type SpacecraftId = keyof typeof SPACECRAFT;
 
 const measure = (value: number, unit: string, note?: string) => (note ? { value, unit, note } : { value, unit });

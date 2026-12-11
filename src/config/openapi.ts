@@ -32,9 +32,9 @@ const unitValue = (unit: string) => object({ value: { type: 'number' }, unit: { 
 paths['/spacecraft/{spacecraft}/elements'] = { get: {
   tags: ['Spacecraft'], summary: 'Current public SGP4 mean elements (CelesTrak GP data)',
   description: 'U.S. Space Force public GP elements distributed by CelesTrak, as a CCSDS Orbit Mean-Elements Message plus the same values with units. Propagate with SGP4 only (TEME frame, UTC epoch); accuracy degrades with time from the epoch. Cached for at least two hours, as CelesTrak requests; if CelesTrak is unreachable the last elements (up to three days old) are returned with stale = true.',
-  parameters: [{ name: 'spacecraft', in: 'path', required: true, schema: { type: 'string', enum: ['iss'] } }],
+  parameters: [{ name: 'spacecraft', in: 'path', required: true, schema: { type: 'string', enum: ['iss', 'hubble', 'tiangong'] }, description: 'iss (NORAD 25544), hubble (20580), tiangong (48274, Tianhe core module).' }],
   responses: { ...responses(object({
-    spacecraft: { type: 'string', enum: ['iss'] }, name: { type: 'string' }, objectName: { type: 'string' },
+    spacecraft: { type: 'string', enum: ['iss', 'hubble', 'tiangong'] }, name: { type: 'string' }, objectName: { type: 'string' },
     noradCatalogId: { type: 'integer' }, internationalDesignator: { type: 'string' },
     epoch: { type: 'string', format: 'date-time' }, elementSetNumber: { type: 'integer' }, revolutionAtEpoch: { type: 'integer' },
     meanElements: object({

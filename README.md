@@ -43,7 +43,7 @@ All endpoints use `/api/v1`. Object and asset path identifiers are UUIDs returne
 | `GET /planets`, `/moons`, `/stars` | Paginated type-filtered objects |
 | `GET /galaxies`, `/nebulae`, `/exoplanets` | Paginated type-filtered objects |
 | `GET /ephemeris/:id` | Validated, cached NASA/JPL state-vector window |
-| `GET /spacecraft/iss/elements` | Current ISS SGP4 mean elements from CelesTrak (OMM, with units and provenance) |
+| `GET /spacecraft/:id/elements` | Current SGP4 mean elements from CelesTrak for `iss`, `hubble` or `tiangong` (OMM, with units and provenance) |
 | `GET /assets/:id` | Attributed media metadata and source link |
 | `GET /docs/`, `/openapi.json` | Swagger UI and OpenAPI contract |
 

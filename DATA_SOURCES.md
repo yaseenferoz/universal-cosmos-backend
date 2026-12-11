@@ -38,13 +38,13 @@ Documentation and provider formats were checked on 2026-11-02. Tests use synthet
 - `pl_bmassj` may represent mass or M sin(i). The physical `mass` column is populated only when provenance says `Mass`; other estimates and their errors remain in `bestMassEstimate` with provenance. `pl_eqt` is equilibrium temperature, but may be effective temperature for directly imaged planets. Semi-major axis can represent projected separation for imaging/microlensing. Published periapsis angles can refer to planet or host reflex motion and differ by 180 degrees; the adapter does not standardize them.
 - No osculating orbital epoch or dynamical frame is invented. Source coordinates are J2000 equatorial values; a measurement epoch is not supplied. Host names are metadata, without automatic cross-catalogue merging or inferred parent records.
 
-## CelesTrak GP orbital elements (ISS)
+## CelesTrak GP orbital elements (ISS, Hubble, Tiangong)
 
 - Official [GP data formats](https://celestrak.org/NORAD/documentation/gp-data-formats.php) and [CCSDS OMM](https://public.ccsds.org/Pubs/502x0b3e1.pdf). The data are the U.S. Space Force's public general perturbations elements, redistributed by CelesTrak.
-- Fixed endpoint: `https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=json`. One catalogue number per request; the OMM JSON is validated field by field (ranges, NORAD number, epoch format) and rejected otherwise.
+- Fixed endpoint: `https://celestrak.org/NORAD/elements/gp.php?CATNR=<n>&FORMAT=json` for a fixed list: ISS 25544, Hubble 20580 and Tiangong 48274 (its Tianhe core module, to which the laboratories are docked). One catalogue number per request; the OMM JSON is validated field by field (ranges, NORAD number, epoch format) and rejected otherwise.
 - **What these are:** SGP4 mean elements in the TEME frame with UTC epochs. They are only meaningful when propagated with SGP4; they are not osculating Keplerian elements. Position errors are about a kilometre near the epoch and grow with time (and jump after reboosts), so consumers should show the epoch's age.
 - **Caching:** at least two hours per process (`ORBITAL_ELEMENTS_TTL_SECONDS`, minimum 7200), because CelesTrak asks clients not to download unchanged data repeatedly. One upstream request at a time. If CelesTrak fails, the last elements are served for up to three days with `stale: true`, and the provider is not contacted again for ten minutes.
-- `GET /api/v1/spacecraft/iss/elements` returns the OMM as published plus the same values with explicit units (`rev/day`, `deg`, `1/earth_radii`; `meanMotionDot` and `meanMotionDdot` keep the TLE conventions of ÷2 and ÷6), the retrieval time and the source URL.
+- `GET /api/v1/spacecraft/:id/elements` (`iss`, `hubble`, `tiangong`) returns the OMM as published plus the same values with explicit units (`rev/day`, `deg`, `1/earth_radii`; `meanMotionDot` and `meanMotionDdot` keep the TLE conventions of ÷2 and ÷6), the retrieval time and the source URL.
 
 ## SIMBAD
 

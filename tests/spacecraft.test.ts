@@ -116,9 +116,17 @@ describe('GET /spacecraft/:id/elements', () => {
     expect(res.body).toMatchObject({ success: true, data: { spacecraft: 'iss', noradCatalogId: 25544 }, meta: { source: 'CelesTrak' } });
   });
 
+  it('serves Hubble and Tiangong by their NORAD catalogue numbers', async () => {
+    const fetchGp = vi.fn(async (id: number) => ({ omm: { ...OMM, NORAD_CAT_ID: id }, sourceUrl: 'https://celestrak.org/x', retrievedAt: new Date() }));
+    const service = new SpacecraftService({ fetchGp });
+    expect((await request(app(service)).get('/spacecraft/hubble/elements')).body.data.noradCatalogId).toBe(20580);
+    expect((await request(app(service)).get('/spacecraft/tiangong/elements')).body.data.noradCatalogId).toBe(48274);
+    expect(fetchGp.mock.calls.map(([id]) => id)).toEqual([20580, 48274]);
+  });
+
   it('returns 404 for spacecraft without published elements', async () => {
     const service = new SpacecraftService({ fetchGp: vi.fn() });
-    const res = await request(app(service)).get('/spacecraft/hubble/elements');
+    const res = await request(app(service)).get('/spacecraft/voyager-1/elements');
     expect(res.status).toBe(404);
     expect(res.body.error.code).toBe('SPACECRAFT_NOT_FOUND');
   });
