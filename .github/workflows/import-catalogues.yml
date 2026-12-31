@@ -1,0 +1,124 @@
+name: Import catalogues into production
+
+# Manual only: Actions → "Import catalogues into production" → Run workflow.
+# Fetches the prepared catalogue files (public/stars, public/deep) from the
+# public frontend repository onto the production server and imports them into
+# its PostgreSQL database with `npm run ingest -- dataset`. Re-running it
+# replaces a dataset atomically and keeps object UUIDs stable.
+
+on:
+  workflow_dispatch:
+    inputs:
+      key:
+        description: Catalogue to import
+        type: choice
+        options: [all, stars, exoplanets, galaxies, nebulae, clusters]
+        default: all
+      dry_run:
+        description: Validate the files only (no database changes)
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+# Never overlap with a backend deployment on the same server.
+concurrency:
+  group: backend-production
+  cancel-in-progress: false
+
+env:
+  INSTANCE_ID: i-0ead6a3c2fe0fdc5f
+
+jobs:
+  import:
+    name: Import catalogue datasets
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::831926610457:role/UniversalCosmosGitHubDeployRole
+          aws-region: ap-south-1
+          role-session-name: UniversalCosmosCatalogueImport
+          retry-max-attempts: 3
+
+      - name: Run the import on the server through AWS Systems Manager
+        shell: bash
+        env:
+          KEY: ${{ inputs.key }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+
+          PARAMS=$(python3 - <<'PY'
+          import json
+          import os
+
+          # Inputs are restricted to fixed values before they reach the server's shell.
+          key = os.environ["KEY"]
+          if key not in {"all", "stars", "exoplanets", "galaxies", "nebulae", "clusters"}:
+              raise SystemExit(f"Unknown catalogue key: {key!r}")
+          dry_run = " --dry-run" if os.environ["DRY_RUN"] == "true" else ""
+
+          work = "/tmp/universal-cosmos-catalogues"
+          commands = [
+              "set -eu",
+              f"rm -rf {work}",
+              f"sudo -u ubuntu -H git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/yaseenferoz/universal-cosmos-frontend.git {work}",
+              f"sudo -u ubuntu -H git -C {work} sparse-checkout set public/stars public/deep",
+              f"sudo -u ubuntu -H git -C {work} log -1 --format='Catalogue files from frontend commit %h (%cs): %s'",
+              f"du -sh {work}/public/stars {work}/public/deep",
+              "free -m",
+              "cd /home/ubuntu/universal-cosmos-backend",
+              f"sudo -u ubuntu -H npm run --silent ingest -- dataset --key {key} --dir {work}/public{dry_run}",
+              f"rm -rf {work}",
+              "echo 'Datasets now served:'",
+              "curl --fail --silent --show-error http://localhost:4000/api/v1/datasets | head -c 3000",
+          ]
+
+          print(json.dumps({"commands": commands, "executionTimeout": ["1800"]}))
+          PY
+          )
+
+          COMMAND_ID=$(aws ssm send-command \
+            --instance-ids "$INSTANCE_ID" \
+            --document-name AWS-RunShellScript \
+            --comment "Universal Cosmos catalogue import (${KEY})" \
+            --parameters "$PARAMS" \
+            --query 'Command.CommandId' \
+            --output text)
+          echo "SSM Command ID: $COMMAND_ID"
+
+          # The import takes several minutes: poll instead of the 100-second SSM waiter.
+          STATUS=Pending
+          for _ in $(seq 1 200); do
+            STATUS=$(aws ssm get-command-invocation \
+              --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            case "$STATUS" in
+              Pending|InProgress|Delayed) sleep 10 ;;
+              *) break ;;
+            esac
+          done
+
+          echo "Status: $STATUS"
+          echo "----- server output -----"
+          aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+            --query StandardOutputContent --output text
+          echo "----- server errors -----"
+          aws ssm get-command-invocation --command-id "$COMMAND_ID" --instance-id "$INSTANCE_ID" \
+            --query StandardErrorContent --output text
+
+          [ "$STATUS" = "Success" ]
+
+      - name: Summary
+        if: success()
+        run: |
+          echo "## Catalogue import" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Catalogue: ${{ inputs.key }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Dry run: ${{ inputs.dry_run }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Check: https://www.universalcosmos.space/api/v1/datasets" >> "$GITHUB_STEP_SUMMARY"
